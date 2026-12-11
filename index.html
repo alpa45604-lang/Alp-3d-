@@ -97,8 +97,10 @@ function makeFilm(prompt){
  'Cesaret ve dostluk sayesinde büyük engeli geride bıraktılar.',
  'Ve o günden sonra herkes, birlikte başarabileceklerini öğrendi. Son!'
  ];
- filmNarration=lines;
- filmScenes=lines.map((line,i)=>({start:i*4.8,end:(i+1)*4.8,line}));
+ const count=Number(document.querySelector('#filmLength').value)===1200?40:30;
+ const expanded=Array.from({length:count},(_,i)=>'Bölüm '+(i+1)+'. '+lines[i%lines.length]+' Kahramanımız bu aşamada yeni bir şey öğrenir ve macerasına devam eder.');
+ filmNarration=expanded;
+ filmScenes=expanded.map((line,i)=>({start:i*30,end:(i+1)*30,line}));
  hero.userData.filmRole='hero';friend.userData.filmRole='friend';orb.userData.filmRole='goal';
  timeline.max=filmDuration;timeline.value=0;
  document.querySelector('#filmStatus').textContent=filmScenes.length+' sahnelik taslak oluşturuldu ('+(filmDuration/60)+' dakika hedef). Oynat veya seslendirmeyi dinle.';
