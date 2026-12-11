@@ -23,10 +23,6 @@ jobs:
     steps:
       - name: Kaynak kodu al
         uses: actions/checkout@v4
-      - name: GitHub Pages ayarlarını hazırla
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - name: Site dosyalarını paketle
         uses: actions/upload-pages-artifact@v3
         with:
