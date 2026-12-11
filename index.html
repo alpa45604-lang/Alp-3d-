@@ -27,7 +27,7 @@ small,.muted{color:var(--muted)}#timeline{width:100%;margin:12px 0}footer{font-s
 <header><div class="brand"><span>ALP</span> 3D Studio <small>· Türkçe</small></div><div class="actions"><button id="newScene">Yeni Sahne</button><button id="openAI">Yapay Zekâ Film Oluştur</button><button id="save">Projeyi Kaydet</button><button class="primary" id="export">Videoyu Dışa Aktar</button></div></header>
 <main>
 <aside class="left">
-<section class="group"><h3>Otomatik Film Oluştur</h3><p class="muted">Fikrini yaz; uygulama senaryo, karakter, sahne ve animasyonu otomatik hazırlasın.</p><textarea id="filmPrompt" rows="4" style="width:100%;background:#0b1322;color:white;border:1px solid #34445f;border-radius:8px;padding:9px" placeholder="Örn: Uzayda kaybolan küçük bir robotun macerası..."></textarea><label style="display:block;margin-top:8px;color:#bdc9dc">Film süresi</label><select id="filmLength" style="width:100%;margin-top:5px"><option value="900">15 dakika</option><option value="1200">20 dakika</option></select><button id="generateFilm" class="primary" style="width:100%;margin-top:8px">Filmi Oluştur</button><button id="playNarration" style="width:100%;margin-top:7px">🎙️ Seslendirmeyi Dinle</button><p id="filmStatus" class="muted">Hazır. Film fikrini yaz.</p></section><section class="group"><h3>Nesne Ekle</h3><div class="grid"><button data-shape="box">Küp</button><button data-shape="sphere">Küre</button><button data-shape="cylinder">Silindir</button><button data-shape="cone">Koni</button><button data-shape="torus">Halka</button><button data-shape="plane">Zemin</button></div></section>
+<section class="group"><h3>Otomatik Film Oluştur</h3><p class="muted">Fikrini yaz; 15 veya 20 dakikalık 3B animasyon taslağı oluştur.</p><textarea id="filmPrompt" rows="4" style="width:100%;background:#0b1322;color:white;border:1px solid #34445f;border-radius:8px;padding:9px" placeholder="Örn: Uzayda kaybolan küçük bir robotun macerası..."></textarea><label style="display:block;margin-top:8px;color:#bdc9dc">Film süresi</label><select id="filmLength" style="width:100%;margin-top:5px"><option value="900">15 dakika</option><option value="1200">20 dakika</option></select><button id="generateFilm" class="primary" style="width:100%;margin-top:8px">Filmi Oluştur</button><button id="playNarration" style="width:100%;margin-top:7px">🎙️ Seslendirmeyi Dinle</button><p id="filmStatus" class="muted">Hazır. Film fikrini yaz.</p><p class="muted" style="font-size:11px">Bu sürüm basit 3B animasyon üretir; gerçekçi AI video değildir. Seslendirme tarayıcıda ayrı çalar ve videoya eklenmez.</p></section><section class="group"><h3>Nesne Ekle</h3><div class="grid"><button data-shape="box">Küp</button><button data-shape="sphere">Küre</button><button data-shape="cylinder">Silindir</button><button data-shape="cone">Koni</button><button data-shape="torus">Halka</button><button data-shape="plane">Zemin</button></div></section>
 <section class="group"><h3>Sahne Nesneleri</h3><div id="objects"><small>Henüz nesne yok.</small></div></section>
 <section class="group"><h3>Dönüştürme</h3><div class="grid"><button data-mode="translate">Taşı</button><button data-mode="rotate">Döndür</button><button data-mode="scale">Boyutlandır</button></div></section>
 <section><h3>Animasyon</h3><p class="muted">Seçili nesnenin mevcut konumunu ana kare olarak kaydet.</p><button id="keyframe">Ana Kare Ekle</button><div class="field"><label>Zaman</label><span id="timeLabel">0.0 sn</span></div><input id="timeline" type="range" min="0" max="10" step=".1" value="0"><button id="play">▶ Oynat</button></section>
@@ -97,14 +97,14 @@ function makeFilm(prompt){
  'Cesaret ve dostluk sayesinde büyük engeli geride bıraktılar.',
  'Ve o günden sonra herkes, birlikte başarabileceklerini öğrendi. Son!'
  ];
- const count=Number(document.querySelector('#filmLength').value)===1200?40:30;
+ filmDuration=Number(document.querySelector('#filmLength').value);const count=filmDuration===1200?40:30;
  const expanded=Array.from({length:count},(_,i)=>'Bölüm '+(i+1)+'. '+lines[i%lines.length]+' Kahramanımız bu aşamada yeni bir şey öğrenir ve macerasına devam eder.');
  filmNarration=expanded;
  filmScenes=expanded.map((line,i)=>({start:i*30,end:(i+1)*30,line}));
  hero.userData.filmRole='hero';friend.userData.filmRole='friend';orb.userData.filmRole='goal';
  timeline.max=filmDuration;timeline.value=0;
  document.querySelector('#filmStatus').textContent=filmScenes.length+' sahnelik taslak oluşturuldu ('+(filmDuration/60)+' dakika hedef). Oynat veya seslendirmeyi dinle.';
- transform.detach();selected=null;renderList();renderInspector();applyFilmTime(0);return lines;
+ transform.detach();selected=null;renderList();renderInspector();applyFilmTime(0);return filmNarration;
 }
 function applyFilmTime(t){
  if(!filmScenes.length)return;
