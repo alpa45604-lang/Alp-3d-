@@ -102,7 +102,7 @@ function makeFilm(prompt){
  hero.userData.filmRole='hero';friend.userData.filmRole='friend';orb.userData.filmRole='goal';
  filmDuration=24;timeline.max=filmDuration;timeline.value=0;
  document.querySelector('#filmStatus').textContent='5 sahne ve 2 karakter oluşturuldu. Oynat veya seslendirmeyi dinle.';
- select(hero);applyFilmTime(0);return lines;
+ transform.detach();selected=null;renderList();renderInspector();applyFilmTime(0);return lines;
 }
 function applyFilmTime(t){
  if(!filmScenes.length)return;
