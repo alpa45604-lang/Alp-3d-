@@ -27,7 +27,7 @@ small,.muted{color:var(--muted)}#timeline{width:100%;margin:12px 0}footer{font-s
 <header><div class="brand"><span>ALP</span> 3D Studio <small>· Türkçe</small></div><div class="actions"><button id="newScene">Yeni Sahne</button><button id="openAI">Yapay Zekâ Film Oluştur</button><button id="save">Projeyi Kaydet</button><button class="primary" id="export">Videoyu Dışa Aktar</button></div></header>
 <main>
 <aside class="left">
-<section class="group"><h3>Otomatik Film Oluştur</h3><p class="muted">Fikrini yaz; rigli, hareket animasyonlu gerçek 3B insan karakterleriyle sahne oluştur.</p><textarea id="filmPrompt" rows="4" style="width:100%;background:#0b1322;color:white;border:1px solid #34445f;border-radius:8px;padding:9px" placeholder="Örn: Uzayda kaybolan küçük bir robotun macerası..."></textarea><label style="display:block;margin-top:8px;color:#bdc9dc">Film süresi</label><select id="filmLength" style="width:100%;margin-top:5px"><option value="900">15 dakika</option><option value="1200">20 dakika</option></select><button id="generateFilm" class="primary" style="width:100%;margin-top:8px">Filmi Oluştur</button><label style="display:block;margin-top:10px;color:#bdc9dc">ElevenLabs API anahtarı</label><input id="ttsKey" type="password" autocomplete="off" placeholder="API anahtarını buraya gir" style="width:100%;margin-top:5px;background:#0b1322;color:white;border:1px solid #34445f;border-radius:7px;padding:9px"><label style="display:block;margin-top:8px;color:#bdc9dc">Ses kimliği (Voice ID)</label><input id="ttsVoice" value="pNInz6obpgDQGcFmaJgB" style="width:100%;margin-top:5px;background:#0b1322;color:white;border:1px solid #34445f;border-radius:7px;padding:9px"><button id="aiNarration" class="primary" style="width:100%;margin-top:8px">✨ Yapay Zekâ Seslendirmesi Oluştur</button><button id="stopNarration" style="width:100%;margin-top:7px">Seslendirmeyi Durdur</button><button id="playNarration" style="width:100%;margin-top:7px">Tarayıcı Sesiyle Dinle</button><button id="recordVoice" style="width:100%;margin-top:7px">🔴 Mikrofonla Ses Kaydet</button><button id="stopVoice" style="width:100%;margin-top:7px">Kaydı Durdur</button><p id="voiceStatus" class="muted">Mikrofon kaydı videoya ses olarak eklenir.</p><p id="filmStatus" class="muted">Hazır. Film fikrini yaz.</p><p class="muted" style="font-size:11px">Gerçek rigli GLB karakter modeli kullanılır. Karakterler Idle/Walk animasyonlarıyla hareket eder. Model internetten yüklenir.</p><p class="muted" style="font-size:11px">Karakterler prosedürel 3B modellerdir. Türkçe diyalogları dinleyebilir, mikrofonla kendi sesini kaydedip video dışa aktarımına ekleyebilirsin. ElevenLabs ile üretilen yapay zekâ sesi video dışa aktarımına eklenir. API anahtarı girmen gerekir; anahtar bu sayfada saklanmaz.</p></section><section class="group"><h3>Nesne Ekle</h3><div class="grid"><button data-shape="box">Küp</button><button data-shape="sphere">Küre</button><button data-shape="cylinder">Silindir</button><button data-shape="cone">Koni</button><button data-shape="torus">Halka</button><button data-shape="plane">Zemin</button></div></section>
+<section class="group"><h3>Otomatik Film Oluştur</h3><p class="muted">Fikrini yaz; rigli, hareket animasyonlu gerçek 3B insan karakterleriyle sahne oluştur.</p><textarea id="filmPrompt" rows="4" style="width:100%;background:#0b1322;color:white;border:1px solid #34445f;border-radius:8px;padding:9px" placeholder="Örn: Uzayda kaybolan küçük bir robotun macerası..."></textarea><label style="display:block;margin-top:8px;color:#bdc9dc">Film süresi</label><select id="filmLength" style="width:100%;margin-top:5px"><option value="60">1 dakika</option><option value="180">3 dakika</option><option value="300">5 dakika</option><option value="900">15 dakika</option><option value="1200">20 dakika</option></select><button id="generateFilm" class="primary" style="width:100%;margin-top:8px">Filmi Oluştur</button><label style="display:block;margin-top:10px;color:#bdc9dc">ElevenLabs API anahtarı</label><input id="ttsKey" type="password" autocomplete="off" placeholder="API anahtarını buraya gir" style="width:100%;margin-top:5px;background:#0b1322;color:white;border:1px solid #34445f;border-radius:7px;padding:9px"><label style="display:block;margin-top:8px;color:#bdc9dc">Ses kimliği (Voice ID)</label><input id="ttsVoice" value="pNInz6obpgDQGcFmaJgB" style="width:100%;margin-top:5px;background:#0b1322;color:white;border:1px solid #34445f;border-radius:7px;padding:9px"><button id="aiNarration" class="primary" style="width:100%;margin-top:8px">✨ Yapay Zekâ Seslendirmesi Oluştur</button><button id="stopNarration" style="width:100%;margin-top:7px">Seslendirmeyi Durdur</button><button id="playNarration" style="width:100%;margin-top:7px">Tarayıcı Sesiyle Dinle</button><button id="recordVoice" style="width:100%;margin-top:7px">🔴 Mikrofonla Ses Kaydet</button><button id="stopVoice" style="width:100%;margin-top:7px">Kaydı Durdur</button><p id="voiceStatus" class="muted">Mikrofon kaydı videoya ses olarak eklenir.</p><p id="filmStatus" class="muted">Hazır. Film fikrini yaz.</p><p class="muted" style="font-size:11px">Gerçek rigli GLB karakter modeli kullanılır. Karakterler Idle/Walk animasyonlarıyla hareket eder. Model internetten yüklenir.</p><p class="muted" style="font-size:11px">Karakterler prosedürel 3B modellerdir. Türkçe diyalogları dinleyebilir, mikrofonla kendi sesini kaydedip video dışa aktarımına ekleyebilirsin. ElevenLabs ile üretilen yapay zekâ sesi video dışa aktarımına eklenir. API anahtarı girmen gerekir; anahtar bu sayfada saklanmaz.</p></section><section class="group"><h3>Nesne Ekle</h3><div class="grid"><button data-shape="box">Küp</button><button data-shape="sphere">Küre</button><button data-shape="cylinder">Silindir</button><button data-shape="cone">Koni</button><button data-shape="torus">Halka</button><button data-shape="plane">Zemin</button></div></section>
 <section class="group"><h3>Sahne Nesneleri</h3><div id="objects"><small>Henüz nesne yok.</small></div></section>
 <section class="group"><h3>Dönüştürme</h3><div class="grid"><button data-mode="translate">Taşı</button><button data-mode="rotate">Döndür</button><button data-mode="scale">Boyutlandır</button></div></section>
 <section><h3>Animasyon</h3><p class="muted">Seçili nesnenin mevcut konumunu ana kare olarak kaydet.</p><button id="keyframe">Ana Kare Ekle</button><div class="field"><label>Zaman</label><span id="timeLabel">0.0 sn</span></div><input id="timeline" type="range" min="0" max="10" step=".1" value="0"><button id="play">▶ Oynat</button></section>
@@ -124,8 +124,19 @@ function makeFilm(prompt){
  'Cesaret ve dostluk sayesinde büyük engeli geride bıraktılar.',
  'Ve o günden sonra herkes, birlikte başarabileceklerini öğrendi. Son!'
  ];
- filmDuration=Number(document.querySelector('#filmLength').value);const count=filmDuration===1200?40:30;
- const expanded=Array.from({length:count},(_,i)=>'Sahne '+(i+1)+'. '+lines[i%lines.length]+' '+['Kamera karakterlere yaklaşır.','Karakterler birbirine bakar.','Yüzlerinde şaşkınlık belirir.','Birlikte hedefe doğru ilerlerler.','Müzik yükselirken yeni bir umut doğar.'][i%5]);
+ filmDuration=Number(document.querySelector('#filmLength').value);const count=Math.max(6,Math.ceil(filmDuration/10));
+ const beats=[
+  'Açılış: '+p+'. Kamera dünyayı geniş açıyla tanıtır; ana karakter maceraya hazırlanır.',
+  'İlk karşılaşma: Ana karakter yardımcı karakterle tanışır. İkisi çevreyi dikkatle inceler.',
+  'Sorun ortaya çıkar: Uzakta parlayan hedef beklenmedik bir engelle korunmaktadır.',
+  'Plan: Kahramanlar birlikte çözüm arar; biri yolu gösterirken diğeri cesaret verir.',
+  'Harekete geçiş: İkili hedefe doğru ilerler, engelleri aşar ve birbirini korur.',
+  'Doruk noktası: Son engel aşılır; kamera karakterlerin başarısını vurgular.',
+  'Sonuç: Kahramanlar hedeflerine ulaşır ve birlikte başarmanın değerini anlar.',
+  'Kapanış: Yeni bir maceraya hazır şekilde ufka bakarlar. Son!'
+ ];
+ const visualBeats=['Geniş sinematik kamera planı.','Karakterlere yakın plan.','Kamera yandan takip eder.','Kamera hafifçe yükselir.','Hedef nesne kadraja girer.','Kamera kahramanların çevresinde döner.'];
+ const expanded=Array.from({length:count},(_,i)=>'Sahne '+(i+1)+'. '+beats[Math.min(beats.length-1,Math.floor(i/count*beats.length))]+' '+visualBeats[i%visualBeats.length]);
  filmNarration=expanded;
  filmScenes=expanded.map((line,i)=>({start:i*30,end:(i+1)*30,line}));
  hero.userData.filmRole='hero';friend.userData.filmRole='friend';orb.userData.filmRole='goal';
@@ -135,13 +146,17 @@ function makeFilm(prompt){
 }
 function applyFilmTime(t){
  if(!filmScenes.length)return;
- const idx=Math.min(filmScenes.length-1,Math.floor(t/(filmDuration/filmScenes.length)));
- const local=(t%(filmDuration/filmScenes.length))/(filmDuration/filmScenes.length);
+ const sceneLength=filmDuration/filmScenes.length;
+ const idx=Math.min(filmScenes.length-1,Math.floor(t/sceneLength));
+ const local=(t%sceneLength)/sceneLength;
+ const phase=idx%8;
  items.forEach(o=>{
   if(o.userData.filmRole==='hero'||o.userData.filmRole==='friend'){
    const hero=o.userData.filmRole==='hero';
-   o.position.x=hero?-1+Math.sin(local*Math.PI*2)*1.2:1-Math.sin(local*Math.PI*2)*.8;
-   o.position.y=0;
+   const direction=phase===2||phase===4||phase===5?1:-1;
+   o.position.x=hero?-1+Math.sin(local*Math.PI*2)*1.2+direction*(phase>=4?.45:0):1-Math.sin(local*Math.PI*2)*.8-direction*(phase>=4?.35:0);
+   o.position.z=(hero?-0.2:0.2)+Math.sin(local*Math.PI+phase)*.35;
+   o.position.y=phase===5?Math.abs(Math.sin(local*Math.PI*2))*.22:0;
    const moving=hero?(local>.12&&local<.88):(local>.25&&local<.72);
    const desired=moving&&o.userData.walkAction?o.userData.walkAction:o.userData.idleAction;
    if(desired&&o.userData.activeAction!==desired){
@@ -149,9 +164,10 @@ function applyFilmTime(t){
     desired.reset().fadeIn(.2).play();o.userData.activeAction=desired;
    }
   }
-  if(o.userData.filmRole==='goal')o.position.y=1+Math.sin(t*2)*.18;
+  if(o.userData.filmRole==='goal'){o.position.y=1+Math.sin(t*2)*.18;o.position.x=phase>=5?0:2;}
  });
- camera.position.set(7+Math.sin(t*.25)*1.5,5.5,9);camera.lookAt(0,1,0);
+ const orbitAngle=phase*Math.PI/4+local*.35;
+ camera.position.set(7+Math.sin(orbitAngle)*2.2,5.2+(phase===5?1.1:0),9+Math.cos(orbitAngle)*1.5);camera.lookAt(0,1,0);
  document.querySelector('#timeLabel').textContent=t.toFixed(1)+' sn';
  document.querySelector('#filmStatus').textContent='Sahne '+(idx+1)+'/'+filmScenes.length+': '+filmScenes[idx].line;
 }
