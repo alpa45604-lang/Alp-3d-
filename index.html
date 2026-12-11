@@ -112,7 +112,7 @@ function makeCharacter(name,color,x,z){
 }
 function makeTree(x,z){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,1,8),new THREE.MeshStandardMaterial({color:0x80502e}));trunk.position.set(x,.5,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(.8,12,10),new THREE.MeshStandardMaterial({color:0x258451}));crown.position.set(x,1.45,z);scene.add(crown);items.push(trunk,crown)}
 function makeFilm(prompt){
- items.forEach(o=>scene.remove(o));items=[];keys={};filmScenes=[];filmNarration=[];
+ characterMixers=[];items.forEach(o=>scene.remove(o));items=[];keys={};filmScenes=[];filmNarration=[];
  const p=prompt.trim()||'Dostluk ve cesaret hakkında kısa bir macera';
  const hero=makeCharacter('Ana Karakter',0x35a8d5,-1,0),friend=makeCharacter('Yardımcı Karakter',0xe9a23b,1,0);
  for(let i=0;i<5;i++)makeTree(-5+i*2.5,-3);
@@ -137,9 +137,20 @@ function applyFilmTime(t){
  if(!filmScenes.length)return;
  const idx=Math.min(filmScenes.length-1,Math.floor(t/(filmDuration/filmScenes.length)));
  const local=(t%(filmDuration/filmScenes.length))/(filmDuration/filmScenes.length);
- items.forEach(o=>{if(o.userData.filmRole==='hero'){o.position.x=-1+Math.sin(local*Math.PI*2)*1.2;o.position.y=Math.abs(Math.sin(local*Math.PI*2))*0.35}
- if(o.userData.filmRole==='friend'){o.position.x=1-Math.sin(local*Math.PI*2)*.8;o.position.y=Math.abs(Math.sin(local*Math.PI*2+1))*0.25}
- if(o.userData.filmRole==='goal'){o.position.y=1+Math.sin(t*2)*.18}});
+ items.forEach(o=>{
+  if(o.userData.filmRole==='hero'||o.userData.filmRole==='friend'){
+   const hero=o.userData.filmRole==='hero';
+   o.position.x=hero?-1+Math.sin(local*Math.PI*2)*1.2:1-Math.sin(local*Math.PI*2)*.8;
+   o.position.y=0;
+   const moving=hero?(local>.12&&local<.88):(local>.25&&local<.72);
+   const desired=moving&&o.userData.walkAction?o.userData.walkAction:o.userData.idleAction;
+   if(desired&&o.userData.activeAction!==desired){
+    if(o.userData.activeAction)o.userData.activeAction.fadeOut(.2);
+    desired.reset().fadeIn(.2).play();o.userData.activeAction=desired;
+   }
+  }
+  if(o.userData.filmRole==='goal')o.position.y=1+Math.sin(t*2)*.18;
+ });
  camera.position.set(7+Math.sin(t*.25)*1.5,5.5,9);camera.lookAt(0,1,0);
  document.querySelector('#timeLabel').textContent=t.toFixed(1)+' sn';
  document.querySelector('#filmStatus').textContent='Sahne '+(idx+1)+'/'+filmScenes.length+': '+filmScenes[idx].line;
@@ -150,6 +161,7 @@ document.querySelector('#playNarration').onclick=()=>{if(!filmNarration.length)m
 document.querySelector('#recordVoice').onclick=async()=>{try{voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});voiceAudioContext=new AudioContext();voiceDestination=voiceAudioContext.createMediaStreamDestination();voiceAudioContext.createMediaStreamSource(voiceStream).connect(voiceDestination);document.querySelector('#voiceStatus').textContent='Mikrofon hazır. Videoyu dışa aktarırken konuşmanı kaydet.';document.querySelector('#voiceStatus').style.color='#65d6c4'}catch(e){document.querySelector('#voiceStatus').textContent='Mikrofon izni verilmedi veya desteklenmiyor.'}};
 document.querySelector('#stopVoice').onclick=()=>{voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;document.querySelector('#voiceStatus').textContent='Mikrofon kapatıldı.'};
 
-let previousFrame=performance.now();\nfunction animate(now){requestAnimationFrame(animate);const delta=Math.min((now-previousFrame)/1000,.05);previousFrame=now;characterMixers.forEach(m=>m.update(delta));if(playing){let elapsed=(now-playStart)/1000;let t=filmScenes.length?Math.min(elapsed,filmDuration):elapsed%10;if(filmScenes.length&&elapsed>=filmDuration){playing=false;document.querySelector('#play').textContent='▶ Oynat'}timeline.value=t;document.querySelector('#timeLabel').textContent=t.toFixed(1)+' sn';if(filmScenes.length)applyFilmTime(t);else applyKeys(t)}orbit.update();renderer.render(scene,camera)}animate();addShape('box');
+let previousFrame=performance.now();
+function animate(now){requestAnimationFrame(animate);const delta=Math.min((now-previousFrame)/1000,.05);previousFrame=now;characterMixers.forEach(m=>m.update(delta));if(playing){let elapsed=(now-playStart)/1000;let t=filmScenes.length?Math.min(elapsed,filmDuration):elapsed%10;if(filmScenes.length&&elapsed>=filmDuration){playing=false;document.querySelector('#play').textContent='▶ Oynat'}timeline.value=t;document.querySelector('#timeLabel').textContent=t.toFixed(1)+' sn';if(filmScenes.length)applyFilmTime(t);else applyKeys(t)}orbit.update();renderer.render(scene,camera)}animate();addShape('box');
 </script>
 </body></html>
