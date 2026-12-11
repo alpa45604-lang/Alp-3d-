@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ALP 3D Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#121a2c;--line:#26334c;--muted:#91a0ba;--accent:#65d6c4;--text:#eef4ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Inter,system-ui,Arial,sans-serif;height:100vh;overflow:hidden}
+header{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid var(--line);background:#0e1627}
+.brand{font-weight:800;letter-spacing:.5px;font-size:18px}.brand span{color:var(--accent)}.actions,.toolbar{display:flex;gap:8px;align-items:center}
+button,select{background:#1b2940;border:1px solid #34445f;color:var(--text);padding:8px 11px;border-radius:8px;cursor:pointer;font:inherit}button:hover{border-color:var(--accent)}button.primary{background:var(--accent);color:#071713;border-color:var(--accent);font-weight:700}
+main{height:calc(100vh - 58px);display:grid;grid-template-columns:230px 1fr 260px;min-height:0}
+aside{background:var(--panel);padding:14px;overflow:auto}.left{border-right:1px solid var(--line)}.right{border-left:1px solid var(--line)}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:7px 0 12px}
+.group{border-bottom:1px solid var(--line);padding-bottom:15px;margin-bottom:15px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.grid button{padding:10px 5px}
+.viewport{position:relative;min-width:0;background:radial-gradient(ellipse at center,#18243b,#0a1020 75%)}#scene{width:100%;height:100%;display:block}
+.hint{position:absolute;bottom:12px;left:14px;color:#9aa9c2;background:#101a2bcc;padding:8px 11px;border-radius:8px;font-size:12px;pointer-events:none}
+.toolbar{position:absolute;top:12px;left:12px}.toolbar button{background:#101a2be8}
+.field{display:flex;justify-content:space-between;align-items:center;margin:12px 0;color:#bdc9dc;gap:8px}.field input{width:105px;background:#0b1322;border:1px solid #34445f;color:white;padding:6px;border-radius:6px}
+.field input[type=range]{width:105px}.object{padding:9px;border-radius:7px;background:#1a263b;margin:5px 0;cursor:pointer;border:1px solid transparent}.object.active{border-color:var(--accent);color:var(--accent)}
+small,.muted{color:var(--muted)}#timeline{width:100%;margin:12px 0}footer{font-size:11px;color:var(--muted);margin-top:14px;line-height:1.5}
+@media(max-width:850px){main{grid-template-columns:170px 1fr}.right{display:none}.brand{font-size:15px}header{padding:0 10px}.actions button{padding:7px;font-size:12px}}
+@media(max-width:560px){main{grid-template-columns:1fr}.left{display:none}.actions button:nth-child(2){display:none}}
+</style>
+</head>
+<body>
+<header><div class="brand"><span>ALP</span> 3D Studio <small>· Türkçe</small></div><div class="actions"><button id="newScene">Yeni Sahne</button><button id="save">Projeyi Kaydet</button><button class="primary" id="export">Videoyu Dışa Aktar</button></div></header>
+<main>
+<aside class="left">
+<section class="group"><h3>Nesne Ekle</h3><div class="grid"><button data-shape="box">Küp</button><button data-shape="sphere">Küre</button><button data-shape="cylinder">Silindir</button><button data-shape="cone">Koni</button><button data-shape="torus">Halka</button><button data-shape="plane">Zemin</button></div></section>
+<section class="group"><h3>Sahne Nesneleri</h3><div id="objects"><small>Henüz nesne yok.</small></div></section>
+<section class="group"><h3>Dönüştürme</h3><div class="grid"><button data-mode="translate">Taşı</button><button data-mode="rotate">Döndür</button><button data-mode="scale">Boyutlandır</button></div></section>
+<section><h3>Animasyon</h3><p class="muted">Seçili nesnenin mevcut konumunu ana kare olarak kaydet.</p><button id="keyframe">Ana Kare Ekle</button><div class="field"><label>Zaman</label><span id="timeLabel">0.0 sn</span></div><input id="timeline" type="range" min="0" max="10" step=".1" value="0"><button id="play">▶ Oynat</button></section>
+<footer>Fareyle sürükle: sahneyi döndür<br>Tekerlek: yakınlaş / uzaklaş<br>Sağ tuş: sahneyi kaydır</footer>
+</aside>
+<div class="viewport"><canvas id="scene"></canvas><div class="toolbar"><button id="resetCamera">Kamerayı Sıfırla</button><button id="toggleGrid">Izgarayı Gizle</button></div><div class="hint">3B sahne · Sürükleyerek incele · Nesne seçerek düzenle</div></div>
+<aside class="right"><h3>Özellikler</h3><div id="inspector"><p class="muted">Düzenlemek için bir nesne seç.</p></div><section class="group"><h3>Görünüm</h3><div class="field"><label>Arka plan</label><input id="bgColor" type="color" value="#0b1020"></div><div class="field"><label>Işık gücü</label><input id="lightPower" type="range" min="0" max="3" step=".1" value="1.5"></div></section></aside>
+</main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+import {TransformControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/TransformControls.js';
+const canvas=document.querySelector('#scene'), renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);renderer.shadowMap.enabled=true;renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#0b1020');
+const camera=new THREE.PerspectiveCamera(50,1,.1,1000);camera.position.set(7,6,9);
+const orbit=new OrbitControls(camera,canvas);orbit.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xc8ddff,0x263047,1.4));
+const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(5,9,6);sun.castShadow=true;scene.add(sun);
+const grid=new THREE.GridHelper(20,20,0x49617e,0x263750);scene.add(grid);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x111b2b,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.02;floor.receiveShadow=true;scene.add(floor);
+const transform=new TransformControls(camera,canvas);scene.add(transform);transform.addEventListener('dragging-changed',e=>orbit.enabled=!e.value);
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let selected=null,items=[],keys={},playing=false,playStart=0,gridVisible=true;
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);
+function material(){return new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(Math.random(),.55,.58),metalness:.18,roughness:.38})}
+const shapes={box:()=>new THREE.BoxGeometry(1.5,1.5,1.5),sphere:()=>new THREE.SphereGeometry(.85,32,24),cylinder:()=>new THREE.CylinderGeometry(.7,.7,1.6,32),cone:()=>new THREE.ConeGeometry(.85,1.8,32),torus:()=>new THREE.TorusGeometry(.7,.22,16,64),plane:()=>new THREE.PlaneGeometry(2,2)};
+function addShape(type){const mesh=new THREE.Mesh(shapes[type](),material());mesh.position.set((Math.random()-.5)*2, type==='plane'?1:1, (Math.random()-.5)*2);mesh.castShadow=true;mesh.receiveShadow=true;mesh.name=({box:'Küp',sphere:'Küre',cylinder:'Silindir',cone:'Koni',torus:'Halka',plane:'Düzlem'})[type]+' '+(items.length+1);scene.add(mesh);items.push(mesh);select(mesh);renderList()}
+function select(obj){selected=obj;transform.attach(obj);renderList();renderInspector()}
+function renderList(){const el=document.querySelector('#objects');el.innerHTML='';if(!items.length){el.innerHTML='<small>Henüz nesne yok.</small>';return}items.forEach(o=>{const d=document.createElement('div');d.className='object'+(o===selected?' active':'');d.textContent=o.name;d.onclick=()=>select(o);el.append(d)})}
+function renderInspector(){const el=document.querySelector('#inspector');if(!selected){el.innerHTML='<p class="muted">Düzenlemek için bir nesne seç.</p>';return}const p=selected.position,r=selected.rotation,s=selected.scale;el.innerHTML='';[['Konum X','x',p],['Konum Y','y',p],['Konum Z','z',p],['Döndürme X','x',r],['Döndürme Y','y',r],['Döndürme Z','z',r],['Boyut X','x',s],['Boyut Y','y',s],['Boyut Z','z',s]].forEach(([label,axis,v])=>{const row=document.createElement('div');row.className='field';const l=document.createElement('label');l.textContent=label;const input=document.createElement('input');input.type='number';input.step='.1';input.value=Number(v[axis].toFixed(2));input.onchange=()=>{v[axis]=Number(input.value);};row.append(l,input);el.append(row)});const colorRow=document.createElement('div');colorRow.className='field';colorRow.innerHTML='<label>Renk</label>';const color=document.createElement('input');color.type='color';color.value='#'+selected.material.color.getHexString();color.oninput=()=>selected.material.color.set(color.value);colorRow.append(color);el.append(colorRow);const del=document.createElement('button');del.textContent='Seçili Nesneyi Sil';del.style.width='100%';del.onclick=()=>{transform.detach();scene.remove(selected);items=items.filter(x=>x!==selected);selected=null;renderList();renderInspector()};el.append(del)}
+document.querySelectorAll('[data-shape]').forEach(b=>b.onclick=()=>addShape(b.dataset.shape));
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>transform.setMode(b.dataset.mode));
+canvas.addEventListener('pointerdown',e=>{if(transform.dragging)return;const rect=canvas.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(items);if(hits.length)select(hits[0].object)});
+document.querySelector('#resetCamera').onclick=()=>{camera.position.set(7,6,9);orbit.target.set(0,0,0);orbit.update()};
+document.querySelector('#toggleGrid').onclick=e=>{gridVisible=!gridVisible;grid.visible=gridVisible;e.target.textContent=gridVisible?'Izgarayı Gizle':'Izgarayı Göster'};
+document.querySelector('#bgColor').oninput=e=>scene.background.set(e.target.value);
+document.querySelector('#lightPower').oninput=e=>sun.intensity=Number(e.target.value);
+const timeline=document.querySelector('#timeline');timeline.oninput=()=>{document.querySelector('#timeLabel').textContent=Number(timeline.value).toFixed(1)+' sn';applyKeys(Number(timeline.value))};
+document.querySelector('#keyframe').onclick=()=>{if(!selected)return alert('Önce bir nesne seç.');keys[selected.uuid]??=[];keys[selected.uuid].push({t:Number(timeline.value),p:selected.position.toArray(),r:selected.rotation.toArray(),s:selected.scale.toArray()});keys[selected.uuid].sort((a,b)=>a.t-b.t)};
+function applyKeys(t){items.forEach(o=>{const a=keys[o.uuid]||[];if(!a.length)return;let prev=a.filter(k=>k.t<=t).at(-1)||a[0],next=a.find(k=>k.t>=t)||a.at(-1);const f=next.t===prev.t?0:(t-prev.t)/(next.t-prev.t);['p','r','s'].forEach((k,i)=>{const target=[o.position,o.rotation,o.scale][i];target.fromArray(prev[k].map((v,j)=>THREE.MathUtils.lerp(v,next[k][j],f)))})})}
+document.querySelector('#play').onclick=()=>{playing=!playing;document.querySelector('#play').textContent=playing?'❚❚ Duraklat':'▶ Oynat';if(playing)playStart=performance.now()-Number(timeline.value)*1000};
+document.querySelector('#newScene').onclick=()=>{if(!confirm('Sahne temizlensin mi?'))return;items.forEach(o=>scene.remove(o));items=[];keys={};selected=null;transform.detach();renderList();renderInspector()};
+document.querySelector('#save').onclick=()=>{const data={objects:items.map(o=>({name:o.name,geometry:o.geometry.type,position:o.position.toArray(),rotation:o.rotation.toArray(),scale:o.scale.toArray(),color:'#'+o.material.color.getHexString()})),keys};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='alp-3d-projesi.json';a.click();URL.revokeObjectURL(a.href)};
+document.querySelector('#export').onclick=()=>{const stream=renderer.domElement.captureStream(30);const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm';const rec=new MediaRecorder(stream,{mimeType:mime});const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));a.download='alp-3d-animasyon.webm';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};rec.start();const start=performance.now();function capture(now){if(now-start>5000){rec.stop();return}renderer.render(scene,camera);requestAnimationFrame(capture)}capture(start)};
+function animate(now){requestAnimationFrame(animate);if(playing){let t=((now-playStart)/1000)%10;timeline.value=t;document.querySelector('#timeLabel').textContent=t.toFixed(1)+' sn';applyKeys(t)}orbit.update();renderer.render(scene,camera)}animate();addShape('box');
+</script>
+</body></html>
