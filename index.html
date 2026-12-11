@@ -168,7 +168,7 @@ document.querySelector('#aiNarration').onclick=async()=>{
  try{
   const text=filmNarration.join(' ');
   const chunks=text.match(/[\s\S]{1,850}/g)||[];
-  aiAudioContext=aiAudioContext||new AudioContext();
+  aiAudioContext=aiAudioContext||voiceAudioContext||new AudioContext();
   if(aiAudioContext.state==='suspended')await aiAudioContext.resume();
   voiceDestination=voiceDestination||aiAudioContext.createMediaStreamDestination();
   const master=aiAudioContext.createGain();master.connect(aiAudioContext.destination);master.connect(voiceDestination);
