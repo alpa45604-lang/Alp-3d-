@@ -27,7 +27,7 @@ small,.muted{color:var(--muted)}#timeline{width:100%;margin:12px 0}footer{font-s
 <header><div class="brand"><span>ALP</span> 3D Studio <small>· Türkçe</small></div><div class="actions"><button id="newScene">Yeni Sahne</button><button id="openAI">Yapay Zekâ Film Oluştur</button><button id="save">Projeyi Kaydet</button><button class="primary" id="export">Videoyu Dışa Aktar</button></div></header>
 <main>
 <aside class="left">
-<section class="group"><h3>Otomatik Film Oluştur</h3><p class="muted">Fikrini yaz; uygulama senaryo, karakter, sahne ve animasyonu otomatik hazırlasın.</p><textarea id="filmPrompt" rows="4" style="width:100%;background:#0b1322;color:white;border:1px solid #34445f;border-radius:8px;padding:9px" placeholder="Örn: Uzayda kaybolan küçük bir robotun macerası..."></textarea><button id="generateFilm" class="primary" style="width:100%;margin-top:8px">Filmi Oluştur</button><button id="playNarration" style="width:100%;margin-top:7px">🎙️ Seslendirmeyi Dinle</button><p id="filmStatus" class="muted">Hazır. Film fikrini yaz.</p></section><section class="group"><h3>Nesne Ekle</h3><div class="grid"><button data-shape="box">Küp</button><button data-shape="sphere">Küre</button><button data-shape="cylinder">Silindir</button><button data-shape="cone">Koni</button><button data-shape="torus">Halka</button><button data-shape="plane">Zemin</button></div></section>
+<section class="group"><h3>Otomatik Film Oluştur</h3><p class="muted">Fikrini yaz; uygulama senaryo, karakter, sahne ve animasyonu otomatik hazırlasın.</p><textarea id="filmPrompt" rows="4" style="width:100%;background:#0b1322;color:white;border:1px solid #34445f;border-radius:8px;padding:9px" placeholder="Örn: Uzayda kaybolan küçük bir robotun macerası..."></textarea><label style="display:block;margin-top:8px;color:#bdc9dc">Film süresi</label><select id="filmLength" style="width:100%;margin-top:5px"><option value="900">15 dakika</option><option value="1200">20 dakika</option></select><button id="generateFilm" class="primary" style="width:100%;margin-top:8px">Filmi Oluştur</button><button id="playNarration" style="width:100%;margin-top:7px">🎙️ Seslendirmeyi Dinle</button><p id="filmStatus" class="muted">Hazır. Film fikrini yaz.</p></section><section class="group"><h3>Nesne Ekle</h3><div class="grid"><button data-shape="box">Küp</button><button data-shape="sphere">Küre</button><button data-shape="cylinder">Silindir</button><button data-shape="cone">Koni</button><button data-shape="torus">Halka</button><button data-shape="plane">Zemin</button></div></section>
 <section class="group"><h3>Sahne Nesneleri</h3><div id="objects"><small>Henüz nesne yok.</small></div></section>
 <section class="group"><h3>Dönüştürme</h3><div class="grid"><button data-mode="translate">Taşı</button><button data-mode="rotate">Döndür</button><button data-mode="scale">Boyutlandır</button></div></section>
 <section><h3>Animasyon</h3><p class="muted">Seçili nesnenin mevcut konumunu ana kare olarak kaydet.</p><button id="keyframe">Ana Kare Ekle</button><div class="field"><label>Zaman</label><span id="timeLabel">0.0 sn</span></div><input id="timeline" type="range" min="0" max="10" step=".1" value="0"><button id="play">▶ Oynat</button></section>
@@ -50,7 +50,7 @@ const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(5,9,6);sun.c
 const grid=new THREE.GridHelper(20,20,0x49617e,0x263750);scene.add(grid);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x111b2b,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.02;floor.receiveShadow=true;scene.add(floor);
 const transform=new TransformControls(camera,canvas);scene.add(transform);transform.addEventListener('dragging-changed',e=>orbit.enabled=!e.value);
-const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let selected=null,items=[],keys={},playing=false,playStart=0,gridVisible=true,filmScenes=[],filmDuration=24,filmNarration=[];
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let selected=null,items=[],keys={},playing=false,playStart=0,gridVisible=true,filmScenes=[],filmDuration=900,filmNarration=[];
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);
 function material(){return new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(Math.random(),.55,.58),metalness:.18,roughness:.38})}
 const shapes={box:()=>new THREE.BoxGeometry(1.5,1.5,1.5),sphere:()=>new THREE.SphereGeometry(.85,32,24),cylinder:()=>new THREE.CylinderGeometry(.7,.7,1.6,32),cone:()=>new THREE.ConeGeometry(.85,1.8,32),torus:()=>new THREE.TorusGeometry(.7,.22,16,64),plane:()=>new THREE.PlaneGeometry(2,2)};
@@ -71,7 +71,7 @@ function applyKeys(t){items.forEach(o=>{const a=keys[o.uuid]||[];if(!a.length)re
 document.querySelector('#play').onclick=()=>{playing=!playing;document.querySelector('#play').textContent=playing?'❚❚ Duraklat':'▶ Oynat';if(playing)playStart=performance.now()-Number(timeline.value)*1000};
 document.querySelector('#newScene').onclick=()=>{if(!confirm('Sahne temizlensin mi?'))return;items.forEach(o=>scene.remove(o));items=[];keys={};selected=null;transform.detach();renderList();renderInspector()};
 document.querySelector('#save').onclick=()=>{const data={objects:items.map(o=>({name:o.name,geometry:o.geometry.type,position:o.position.toArray(),rotation:o.rotation.toArray(),scale:o.scale.toArray(),color:'#'+o.material.color.getHexString()})),keys};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='alp-3d-projesi.json';a.click();URL.revokeObjectURL(a.href)};
-document.querySelector('#export').onclick=()=>{const stream=renderer.domElement.captureStream(30);const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm';const rec=new MediaRecorder(stream,{mimeType:mime});const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));a.download='alp-3d-animasyon.webm';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};rec.start();const start=performance.now();function capture(now){if(now-start>(filmScenes.length?filmDuration*1000:5000)){rec.stop();return}renderer.render(scene,camera);requestAnimationFrame(capture)}capture(start)};
+document.querySelector('#export').onclick=()=>{if(filmScenes.length&&!confirm((filmDuration/60)+' dakikalık video kaydı başlayacak. Sekmeyi açık tutmalısın. Devam edilsin mi?'))return;const stream=renderer.domElement.captureStream(30);const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm';const rec=new MediaRecorder(stream,{mimeType:mime});const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));a.download='alp-3d-animasyon.webm';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};rec.start();const start=performance.now();function capture(now){if(now-start>(filmScenes.length?filmDuration*1000:5000)){rec.stop();return}if(filmScenes.length)applyFilmTime((now-start)/1000);renderer.render(scene,camera);requestAnimationFrame(capture)}capture(start)};
 
 function makeCharacter(name,color,x,z){
  const g=new THREE.Group();g.name=name;const m=new THREE.MeshStandardMaterial({color,roughness:.65});
@@ -100,8 +100,8 @@ function makeFilm(prompt){
  filmNarration=lines;
  filmScenes=lines.map((line,i)=>({start:i*4.8,end:(i+1)*4.8,line}));
  hero.userData.filmRole='hero';friend.userData.filmRole='friend';orb.userData.filmRole='goal';
- filmDuration=24;timeline.max=filmDuration;timeline.value=0;
- document.querySelector('#filmStatus').textContent='5 sahne ve 2 karakter oluşturuldu. Oynat veya seslendirmeyi dinle.';
+ timeline.max=filmDuration;timeline.value=0;
+ document.querySelector('#filmStatus').textContent=filmScenes.length+' sahnelik taslak oluşturuldu ('+(filmDuration/60)+' dakika hedef). Oynat veya seslendirmeyi dinle.';
  transform.detach();selected=null;renderList();renderInspector();applyFilmTime(0);return lines;
 }
 function applyFilmTime(t){
@@ -113,12 +113,12 @@ function applyFilmTime(t){
  if(o.userData.filmRole==='goal'){o.position.y=1+Math.sin(t*2)*.18}});
  camera.position.set(7+Math.sin(t*.25)*1.5,5.5,9);camera.lookAt(0,1,0);
  document.querySelector('#timeLabel').textContent=t.toFixed(1)+' sn';
- document.querySelector('#filmStatus').textContent='Sahne '+(idx+1)+'/5: '+filmScenes[idx].line;
+ document.querySelector('#filmStatus').textContent='Sahne '+(idx+1)+'/'+filmScenes.length+': '+filmScenes[idx].line;
 }
 document.querySelector('#generateFilm').onclick=()=>{makeFilm(document.querySelector('#filmPrompt').value);playing=true;playStart=performance.now();document.querySelector('#play').textContent='❚❚ Duraklat'};
 document.querySelector('#openAI').onclick=()=>{document.querySelector('#filmPrompt').focus();document.querySelector('#filmPrompt').scrollIntoView({behavior:'smooth',block:'center'})};
 document.querySelector('#playNarration').onclick=()=>{if(!filmNarration.length)makeFilm(document.querySelector('#filmPrompt').value);if(!('speechSynthesis'in window)){alert('Bu tarayıcı seslendirmeyi desteklemiyor.');return}speechSynthesis.cancel();filmNarration.forEach((line,i)=>{const u=new SpeechSynthesisUtterance(line);u.lang='tr-TR';u.rate=.95;u.pitch=1;speechSynthesis.speak(u)})};
 
-function animate(now){requestAnimationFrame(animate);if(playing){let t=((now-playStart)/1000)%(filmScenes.length?filmDuration:10);timeline.value=t;document.querySelector('#timeLabel').textContent=t.toFixed(1)+' sn';if(filmScenes.length)applyFilmTime(t);else applyKeys(t)}orbit.update();renderer.render(scene,camera)}animate();addShape('box');
+function animate(now){requestAnimationFrame(animate);if(playing){let elapsed=(now-playStart)/1000;let t=filmScenes.length?Math.min(elapsed,filmDuration):elapsed%10;if(filmScenes.length&&elapsed>=filmDuration){playing=false;document.querySelector('#play').textContent='▶ Oynat'}timeline.value=t;document.querySelector('#timeLabel').textContent=t.toFixed(1)+' sn';if(filmScenes.length)applyFilmTime(t);else applyKeys(t)}orbit.update();renderer.render(scene,camera)}animate();addShape('box');
 </script>
 </body></html>
