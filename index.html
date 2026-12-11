@@ -24,10 +24,10 @@ small,.muted{color:var(--muted)}#timeline{width:100%;margin:12px 0}footer{font-s
 </style>
 </head>
 <body>
-<header><div class="brand"><span>ALP</span> 3D Studio <small>· Türkçe</small></div><div class="actions"><button id="newScene">Yeni Sahne</button><button id="save">Projeyi Kaydet</button><button class="primary" id="export">Videoyu Dışa Aktar</button></div></header>
+<header><div class="brand"><span>ALP</span> 3D Studio <small>· Türkçe</small></div><div class="actions"><button id="newScene">Yeni Sahne</button><button id="openAI">Yapay Zekâ Film Oluştur</button><button id="save">Projeyi Kaydet</button><button class="primary" id="export">Videoyu Dışa Aktar</button></div></header>
 <main>
 <aside class="left">
-<section class="group"><h3>Nesne Ekle</h3><div class="grid"><button data-shape="box">Küp</button><button data-shape="sphere">Küre</button><button data-shape="cylinder">Silindir</button><button data-shape="cone">Koni</button><button data-shape="torus">Halka</button><button data-shape="plane">Zemin</button></div></section>
+<section class="group"><h3>Otomatik Film Oluştur</h3><p class="muted">Fikrini yaz; uygulama senaryo, karakter, sahne ve animasyonu otomatik hazırlasın.</p><textarea id="filmPrompt" rows="4" style="width:100%;background:#0b1322;color:white;border:1px solid #34445f;border-radius:8px;padding:9px" placeholder="Örn: Uzayda kaybolan küçük bir robotun macerası..."></textarea><button id="generateFilm" class="primary" style="width:100%;margin-top:8px">Filmi Oluştur</button><button id="playNarration" style="width:100%;margin-top:7px">🎙️ Seslendirmeyi Dinle</button><p id="filmStatus" class="muted">Hazır. Film fikrini yaz.</p></section><section class="group"><h3>Nesne Ekle</h3><div class="grid"><button data-shape="box">Küp</button><button data-shape="sphere">Küre</button><button data-shape="cylinder">Silindir</button><button data-shape="cone">Koni</button><button data-shape="torus">Halka</button><button data-shape="plane">Zemin</button></div></section>
 <section class="group"><h3>Sahne Nesneleri</h3><div id="objects"><small>Henüz nesne yok.</small></div></section>
 <section class="group"><h3>Dönüştürme</h3><div class="grid"><button data-mode="translate">Taşı</button><button data-mode="rotate">Döndür</button><button data-mode="scale">Boyutlandır</button></div></section>
 <section><h3>Animasyon</h3><p class="muted">Seçili nesnenin mevcut konumunu ana kare olarak kaydet.</p><button id="keyframe">Ana Kare Ekle</button><div class="field"><label>Zaman</label><span id="timeLabel">0.0 sn</span></div><input id="timeline" type="range" min="0" max="10" step=".1" value="0"><button id="play">▶ Oynat</button></section>
@@ -50,7 +50,7 @@ const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(5,9,6);sun.c
 const grid=new THREE.GridHelper(20,20,0x49617e,0x263750);scene.add(grid);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x111b2b,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.02;floor.receiveShadow=true;scene.add(floor);
 const transform=new TransformControls(camera,canvas);scene.add(transform);transform.addEventListener('dragging-changed',e=>orbit.enabled=!e.value);
-const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let selected=null,items=[],keys={},playing=false,playStart=0,gridVisible=true;
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let selected=null,items=[],keys={},playing=false,playStart=0,gridVisible=true,filmScenes=[],filmDuration=24,filmNarration=[];
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);
 function material(){return new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(Math.random(),.55,.58),metalness:.18,roughness:.38})}
 const shapes={box:()=>new THREE.BoxGeometry(1.5,1.5,1.5),sphere:()=>new THREE.SphereGeometry(.85,32,24),cylinder:()=>new THREE.CylinderGeometry(.7,.7,1.6,32),cone:()=>new THREE.ConeGeometry(.85,1.8,32),torus:()=>new THREE.TorusGeometry(.7,.22,16,64),plane:()=>new THREE.PlaneGeometry(2,2)};
@@ -65,13 +65,60 @@ document.querySelector('#resetCamera').onclick=()=>{camera.position.set(7,6,9);o
 document.querySelector('#toggleGrid').onclick=e=>{gridVisible=!gridVisible;grid.visible=gridVisible;e.target.textContent=gridVisible?'Izgarayı Gizle':'Izgarayı Göster'};
 document.querySelector('#bgColor').oninput=e=>scene.background.set(e.target.value);
 document.querySelector('#lightPower').oninput=e=>sun.intensity=Number(e.target.value);
-const timeline=document.querySelector('#timeline');timeline.oninput=()=>{document.querySelector('#timeLabel').textContent=Number(timeline.value).toFixed(1)+' sn';applyKeys(Number(timeline.value))};
+const timeline=document.querySelector('#timeline');timeline.oninput=()=>{document.querySelector('#timeLabel').textContent=Number(timeline.value).toFixed(1)+' sn';if(filmScenes.length)applyFilmTime(Number(timeline.value));else applyKeys(Number(timeline.value))};
 document.querySelector('#keyframe').onclick=()=>{if(!selected)return alert('Önce bir nesne seç.');keys[selected.uuid]??=[];keys[selected.uuid].push({t:Number(timeline.value),p:selected.position.toArray(),r:selected.rotation.toArray(),s:selected.scale.toArray()});keys[selected.uuid].sort((a,b)=>a.t-b.t)};
 function applyKeys(t){items.forEach(o=>{const a=keys[o.uuid]||[];if(!a.length)return;let prev=a.filter(k=>k.t<=t).at(-1)||a[0],next=a.find(k=>k.t>=t)||a.at(-1);const f=next.t===prev.t?0:(t-prev.t)/(next.t-prev.t);['p','r','s'].forEach((k,i)=>{const target=[o.position,o.rotation,o.scale][i];target.fromArray(prev[k].map((v,j)=>THREE.MathUtils.lerp(v,next[k][j],f)))})})}
 document.querySelector('#play').onclick=()=>{playing=!playing;document.querySelector('#play').textContent=playing?'❚❚ Duraklat':'▶ Oynat';if(playing)playStart=performance.now()-Number(timeline.value)*1000};
 document.querySelector('#newScene').onclick=()=>{if(!confirm('Sahne temizlensin mi?'))return;items.forEach(o=>scene.remove(o));items=[];keys={};selected=null;transform.detach();renderList();renderInspector()};
 document.querySelector('#save').onclick=()=>{const data={objects:items.map(o=>({name:o.name,geometry:o.geometry.type,position:o.position.toArray(),rotation:o.rotation.toArray(),scale:o.scale.toArray(),color:'#'+o.material.color.getHexString()})),keys};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='alp-3d-projesi.json';a.click();URL.revokeObjectURL(a.href)};
-document.querySelector('#export').onclick=()=>{const stream=renderer.domElement.captureStream(30);const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm';const rec=new MediaRecorder(stream,{mimeType:mime});const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));a.download='alp-3d-animasyon.webm';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};rec.start();const start=performance.now();function capture(now){if(now-start>5000){rec.stop();return}renderer.render(scene,camera);requestAnimationFrame(capture)}capture(start)};
-function animate(now){requestAnimationFrame(animate);if(playing){let t=((now-playStart)/1000)%10;timeline.value=t;document.querySelector('#timeLabel').textContent=t.toFixed(1)+' sn';applyKeys(t)}orbit.update();renderer.render(scene,camera)}animate();addShape('box');
+document.querySelector('#export').onclick=()=>{const stream=renderer.domElement.captureStream(30);const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm';const rec=new MediaRecorder(stream,{mimeType:mime});const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));a.download='alp-3d-animasyon.webm';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};rec.start();const start=performance.now();function capture(now){if(now-start>(filmScenes.length?filmDuration*1000:5000)){rec.stop();return}renderer.render(scene,camera);requestAnimationFrame(capture)}capture(start)};
+
+function makeCharacter(name,color,x,z){
+ const g=new THREE.Group();g.name=name;const m=new THREE.MeshStandardMaterial({color,roughness:.65});
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.75,5,10),m);body.position.y=1.15;body.castShadow=true;g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.38,20,16),new THREE.MeshStandardMaterial({color:0xffd5ad}));head.position.y=1.95;head.castShadow=true;g.add(head);
+ const eyeMat=new THREE.MeshStandardMaterial({color:0x151515});
+ [-.13,.13].forEach(dx=>{const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),eyeMat);eye.position.set(dx,2,.32);g.add(eye)});
+ const legMat=new THREE.MeshStandardMaterial({color:0x26334c});
+ [-.18,.18].forEach(dx=>{const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.55,10),legMat);leg.position.set(dx,.35,0);g.add(leg)});
+ g.position.set(x,0,z);scene.add(g);items.push(g);return g;
+}
+function makeTree(x,z){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,1,8),new THREE.MeshStandardMaterial({color:0x80502e}));trunk.position.set(x,.5,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(.8,12,10),new THREE.MeshStandardMaterial({color:0x258451}));crown.position.set(x,1.45,z);scene.add(crown);items.push(trunk,crown)}
+function makeFilm(prompt){
+ items.forEach(o=>scene.remove(o));items=[];keys={};filmScenes=[];filmNarration=[];
+ const p=prompt.trim()||'Dostluk ve cesaret hakkında kısa bir macera';
+ const hero=makeCharacter('Ana Karakter',0x35a8d5,-1,0),friend=makeCharacter('Yardımcı Karakter',0xe9a23b,1,0);
+ for(let i=0;i<5;i++)makeTree(-5+i*2.5,-3);
+ const orb=new THREE.Mesh(new THREE.SphereGeometry(.55,24,16),new THREE.MeshStandardMaterial({color:0xffd34e,emissive:0x493000}));orb.position.set(2,1,-2);scene.add(orb);items.push(orb);
+ const lines=[
+ 'Bir zamanlar, '+p+'.',
+ 'Ana karakterimiz beklenmedik bir maceraya atıldı.',
+ 'Yol boyunca yeni bir dostla karşılaştı ve birlikte zorlukları aştılar.',
+ 'Cesaret ve dostluk sayesinde büyük engeli geride bıraktılar.',
+ 'Ve o günden sonra herkes, birlikte başarabileceklerini öğrendi. Son!'
+ ];
+ filmNarration=lines;
+ filmScenes=lines.map((line,i)=>({start:i*4.8,end:(i+1)*4.8,line}));
+ hero.userData.filmRole='hero';friend.userData.filmRole='friend';orb.userData.filmRole='goal';
+ filmDuration=24;timeline.max=filmDuration;timeline.value=0;
+ document.querySelector('#filmStatus').textContent='5 sahne ve 2 karakter oluşturuldu. Oynat veya seslendirmeyi dinle.';
+ select(hero);applyFilmTime(0);return lines;
+}
+function applyFilmTime(t){
+ if(!filmScenes.length)return;
+ const idx=Math.min(filmScenes.length-1,Math.floor(t/(filmDuration/filmScenes.length)));
+ const local=(t%(filmDuration/filmScenes.length))/(filmDuration/filmScenes.length);
+ items.forEach(o=>{if(o.userData.filmRole==='hero'){o.position.x=-1+Math.sin(local*Math.PI*2)*1.2;o.position.y=Math.abs(Math.sin(local*Math.PI*2))*0.35}
+ if(o.userData.filmRole==='friend'){o.position.x=1-Math.sin(local*Math.PI*2)*.8;o.position.y=Math.abs(Math.sin(local*Math.PI*2+1))*0.25}
+ if(o.userData.filmRole==='goal'){o.position.y=1+Math.sin(t*2)*.18}});
+ camera.position.set(7+Math.sin(t*.25)*1.5,5.5,9);camera.lookAt(0,1,0);
+ document.querySelector('#timeLabel').textContent=t.toFixed(1)+' sn';
+ document.querySelector('#filmStatus').textContent='Sahne '+(idx+1)+'/5: '+filmScenes[idx].line;
+}
+document.querySelector('#generateFilm').onclick=()=>{makeFilm(document.querySelector('#filmPrompt').value);playing=true;playStart=performance.now();document.querySelector('#play').textContent='❚❚ Duraklat'};
+document.querySelector('#openAI').onclick=()=>{document.querySelector('#filmPrompt').focus();document.querySelector('#filmPrompt').scrollIntoView({behavior:'smooth',block:'center'})};
+document.querySelector('#playNarration').onclick=()=>{if(!filmNarration.length)makeFilm(document.querySelector('#filmPrompt').value);if(!('speechSynthesis'in window)){alert('Bu tarayıcı seslendirmeyi desteklemiyor.');return}speechSynthesis.cancel();filmNarration.forEach((line,i)=>{const u=new SpeechSynthesisUtterance(line);u.lang='tr-TR';u.rate=.95;u.pitch=1;speechSynthesis.speak(u)})};
+
+function animate(now){requestAnimationFrame(animate);if(playing){let t=((now-playStart)/1000)%(filmScenes.length?filmDuration:10);timeline.value=t;document.querySelector('#timeLabel').textContent=t.toFixed(1)+' sn';if(filmScenes.length)applyFilmTime(t);else applyKeys(t)}orbit.update();renderer.render(scene,camera)}animate();addShape('box');
 </script>
 </body></html>
