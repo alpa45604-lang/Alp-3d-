@@ -167,7 +167,7 @@ document.querySelector('#aiNarration').onclick=async()=>{
  document.querySelector('#voiceStatus').textContent='Yapay zekâ sesi oluşturuluyor…';
  try{
   const text=filmNarration.join(' ');
-  const chunks=text.match(/[\\s\\S]{1,850}/g)||[];
+  const chunks=text.match(/[\s\S]{1,850}/g)||[];
   aiAudioContext=aiAudioContext||new AudioContext();
   if(aiAudioContext.state==='suspended')await aiAudioContext.resume();
   voiceDestination=voiceDestination||aiAudioContext.createMediaStreamDestination();
